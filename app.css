@@ -168,3 +168,27 @@ input[type=date]::-webkit-datetime-edit{flex:1;padding:0}
 .transaction-filters .field{min-width:0}
 @media(max-width:560px){.form-grid{grid-template-columns:minmax(0,1fr)}.field input,.field select{font-size:16px}}
 @media(max-width:640px){.transaction-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Nút ẩn số dư và cài đặt nằm cạnh tiêu đề */
+.top-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.top-actions{display:flex;gap:8px}
+.top-actions .btn{min-width:46px;font-size:18px;line-height:1}
+.top .today{padding-top:0;text-align:right}
+@media(min-width:701px){.main-nav{width:fit-content}}
+@media(max-width:560px){
+  .top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px}
+  .top-title,.top-side{display:contents}
+  .top .eyebrow{grid-column:1;grid-row:1}
+  .top h1{grid-column:1;grid-row:2}
+  .top-actions{grid-column:2;grid-row:1/3}
+  .top .sub{grid-column:1/-1;grid-row:3}
+  .top .today{grid-column:1/-1;grid-row:4;margin-top:4px;text-align:left}
+}
+
+/* Nút Bộ lọc ở Thu chi */
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filter-bar .btn.active{border-color:var(--green);color:var(--green);font-weight:700}
+.filter-bar .btn[hidden],.transaction-filters[hidden]{display:none}
+
+/* Máy tính: cho cột Thông tin xuống dòng để thấy đủ cột Tỷ trọng và Thao tác */
+@media(min-width:561px){#investmentView .layout td:nth-child(2){white-space:normal;min-width:180px}}

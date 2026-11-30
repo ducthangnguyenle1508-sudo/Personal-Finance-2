@@ -142,7 +142,7 @@ function categoryCard(row,info){
 }
 function renderCategories(data){
   const host=$('#budgetList');if(!host)return;
-  const cards=data.rows.length?'<div class="pace-grid">'+data.rows.map(row=>categoryCard(row,data.info)).join('')+'</div>':'<p class="note">Chưa đặt ngân sách cho tháng '+data.month+'. Bấm “Hạn mức tháng” để bắt đầu.</p>';
+  const cards=data.rows.length?'<div class="pace-grid">'+data.rows.map(row=>categoryCard(row,data.info)).join('')+'</div>':'<p class="note">Chưa đặt ngân sách cho tháng '+data.month.slice(5)+'/'+data.month.slice(0,4)+'. Bấm “Hạn mức tháng” để bắt đầu.</p>';
   const outside=data.outside.length?'<div class="pace-outside"><h4>Đã chi nhưng chưa đặt hạn mức</h4><div>'+data.outside.map(item=>'<button class="btn" data-budget-edit="'+esc(item.id)+'">'+esc(item.name)+' · '+ctx.vnd(item.spent)+' <span aria-hidden="true">＋</span></button>').join('')+'</div></div>':'';
   host.innerHTML=cards+outside;
 }
