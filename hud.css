@@ -70,3 +70,7 @@
   .board .hud-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   #flowTiles .hud-tile:last-child{grid-column:1/-1}
 }
+
+/* Thu chi: Sổ giao dịch ở trên, Dòng tiền ở dưới */
+#cashflowView #flowBoard{margin:18px 0 0}
+@media(max-width:560px){#cashflowView #flowBoard{margin-top:14px}}
