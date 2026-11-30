@@ -233,13 +233,82 @@ async function savingClick(event){
   if(entryDel){const [goalId,entryId]=entryDel.split('|');if(await ctx.confirm('Xóa lần ghi nhận','Bạn có chắc muốn xóa lần góp/rút này?'))writeGoals(readGoals().map(goal=>goal.id===goalId?{...goal,entries:goal.entries.filter(entry=>entry.id!==entryId)}:goal))}
 }
 
+/* ---------- Tổng kết năm ---------- */
+let yearShown=null,yearMonth=null,yearData=null;
+const pad=value=>String(value).padStart(2,'0');
+const monthName=key=>'Tháng '+key.slice(5)+'/'+key.slice(0,4);
+function yearSummary(list,year,amountOf,categoryOf){
+  const months=Array.from({length:12},(_,i)=>({key:year+'-'+pad(i+1),income:0,expense:0,count:0})),byCategory=new Map();
+  list.forEach(t=>{
+    const date=String(t.date||'');
+    if(!date.startsWith(year+'-')||(t.type!=='income'&&t.type!=='expense'))return;
+    const month=months[Number(date.slice(5,7))-1],amount=month?amountOf(t,t.type):0;
+    if(!amount)return;
+    month[t.type]+=amount;month.count++;
+    if(t.type==='expense'){const id=categoryOf(t);byCategory.set(id,(byCategory.get(id)||0)+amount)}
+  });
+  const total=key=>months.reduce((sum,month)=>sum+month[key],0),income=total('income'),expense=total('expense');
+  return {year,months,income,expense,balance:income-expense,active:months.filter(month=>month.count).length,
+    categories:Array.from(byCategory,([id,spent])=>({id,spent})).sort((a,b)=>b.spent-a.spent)};
+}
+function yearReadout(key){
+  const month=yearData.months.find(item=>item.key===key);
+  if(!month.count)return '<strong>'+monthName(key)+'</strong><span>Chưa có thu chi</span>';
+  const balance=month.income-month.expense;
+  return '<strong>'+monthName(key)+'</strong><span><i class="in" aria-hidden="true"></i>Thu '+ctx.vnd(month.income)+'</span><span><i class="out" aria-hidden="true"></i>Chi '+ctx.vnd(month.expense)+'</span><span>'+(balance<0?'Chi vượt thu ':'Còn lại ')+ctx.vnd(Math.abs(balance))+'</span>';
+}
+function renderYear(){
+  const host=$('#yearSummary');if(!host)return;
+  const list=ctx.transactions(),current=Number(ctx.today().slice(0,4));
+  const years=list.filter(t=>(t.type==='income'||t.type==='expense')&&/^\d{4}-/.test(t.date||'')).map(t=>Number(t.date.slice(0,4)));
+  const first=Math.min(current,...years),last=Math.max(current,...years);
+  const year=Math.max(first,Math.min(last,yearShown??current));
+  const data=yearData=yearSummary(list,year,ctx.amountOf,ctx.categoryOf);
+  $('#yearLabel').textContent='Năm '+year;
+  $('#yearPrev').disabled=year<=first;$('#yearNext').disabled=year>=last;
+  if(!data.active){host.innerHTML='<p class="note">Chưa có thu chi trong năm '+year+'.</p>';return}
+  const rate=data.income?data.balance/data.income:null;
+  const box=(label,value,note,tone)=>'<div class="year-tile'+(tone?' '+tone:'')+'"><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></div>';
+  const tiles=box('Tổng thu',ctx.vnd(data.income),year===current?'năm đang diễn ra':'cả năm')+
+    box('Tổng chi',ctx.vnd(data.expense),data.categories.length+' danh mục')+
+    box(data.balance<0?'Chi vượt thu':'Còn lại',ctx.vnd(Math.abs(data.balance)),rate===null?'chưa có thu nhập':data.balance<0?'chi nhiều hơn thu':'bằng '+percent(rate)+' thu nhập',data.balance<0?'negative':'')+
+    box('Chi trung bình mỗi tháng',ctx.vnd(data.expense/data.active),'trên '+data.active+' tháng có thu chi');
+  const used=data.months.filter(month=>month.count),picked=data.months.some(month=>month.key===yearMonth)?yearMonth:used[used.length-1].key;
+  const max=Math.max(1,...data.months.flatMap(month=>[month.income,month.expense]));
+  const height=value=>value?Math.max(2,value/max*100):0;
+  const columns=data.months.map(month=>'<button type="button" class="year-col'+(month.key===picked?' active':'')+'" data-year-month="'+month.key+'" aria-pressed="'+(month.key===picked)+'" aria-label="'+monthName(month.key)+': thu '+ctx.vnd(month.income)+', chi '+ctx.vnd(month.expense)+'"><span class="year-bars"><i class="in" style="height:'+height(month.income)+'%"></i><i class="out" style="height:'+height(month.expense)+'%"></i></span><small>'+Number(month.key.slice(5))+'</small></button>').join('');
+  let highlights='';
+  if(used.length>1){
+    const most=used.slice().sort((a,b)=>b.expense-a.expense)[0],best=used.slice().sort((a,b)=>(b.income-b.expense)-(a.income-a.expense))[0];
+    highlights='<ul class="year-highlights">'+(most.expense?'<li>Chi nhiều nhất: <b>'+monthName(most.key).toLowerCase()+'</b> · '+ctx.vnd(most.expense)+'</li>':'')+(best.income>best.expense?'<li>Để dành nhiều nhất: <b>'+monthName(best.key).toLowerCase()+'</b> · '+ctx.vnd(best.income-best.expense)+'</li>':'')+'</ul>';
+  }
+  const plain=value=>ctx.vnd(value).replace(/\s?₫/,'');
+  const rows=data.months.map(month=>{const balance=month.income-month.expense;return '<tr><th scope="row">'+month.key.slice(5)+'</th>'+(month.count?'<td>'+plain(month.income)+'</td><td>'+plain(month.expense)+'</td><td'+(balance<0?' class="negative"':'')+'>'+(balance<0?'−':'')+plain(Math.abs(balance))+'</td>':'<td>—</td><td>—</td><td>—</td>')+'</tr>'}).join('');
+  const top=data.categories.slice(0,5),rest=data.categories.slice(5),restSpent=rest.reduce((sum,item)=>sum+item.spent,0);
+  const categoryRow=(name,spent,color)=>'<li><div><span>'+esc(name)+'</span><b>'+ctx.vnd(spent)+' · '+percent(spent/data.expense)+'</b></div><div class="year-track"><i style="width:'+clamp(spent/data.expense*100)+'%'+(color?';background:'+color:'')+'"></i></div></li>';
+  const categories=top.length?'<ol class="year-categories">'+top.map(item=>categoryRow(ctx.category(item.id)?.name||'Khác',item.spent)).join('')+(rest.length?categoryRow(rest.length+' danh mục còn lại',restSpent,'var(--muted)'):'')+'</ol>':'<p class="note">Chưa có khoản chi trong năm.</p>';
+  const openTable=host.querySelector('.year-details')?.open;
+  host.innerHTML='<div class="year-tiles">'+tiles+'</div>'+
+    '<div class="year-grid"><div><h4>So sánh 12 tháng</h4><div class="year-legend"><span><i class="in"></i>Thu</span><span><i class="out"></i>Chi</span><small>Chạm vào cột để xem số</small></div>'+
+    '<div class="year-chart" role="group" aria-label="Thu và chi theo tháng, năm '+year+'">'+columns+'</div><p class="year-readout" aria-live="polite">'+yearReadout(picked)+'</p>'+highlights+
+    '<details class="year-details"'+(openTable?' open':'')+'><summary>Bảng số liệu 12 tháng (₫)</summary><table class="year-table"><thead><tr><th scope="col">Tháng</th><th scope="col">Thu</th><th scope="col">Chi</th><th scope="col">Còn lại</th></tr></thead><tbody>'+rows+'</tbody></table></details></div>'+
+    '<div><h4>Danh mục chi nhiều nhất</h4>'+categories+'</div></div>';
+}
+function pickMonth(event){
+  const column=event.target.closest('[data-year-month]');if(!column||column.dataset.yearMonth===yearMonth&&event.type!=='click')return;
+  yearMonth=column.dataset.yearMonth;
+  $('#yearSummary').querySelectorAll('[data-year-month]').forEach(item=>{const on=item===column;item.classList.toggle('active',on);item.setAttribute('aria-pressed',String(on))});
+  $('#yearSummary .year-readout').innerHTML=yearReadout(yearMonth);
+}
+function shiftYear(delta){yearShown=Number($('#yearLabel').textContent.slice(4))+delta;yearMonth=null;renderYear()}
+
 /* ---------- Khung tab ---------- */
 function render(){
   if(!ctx)return;
   const data=budgetSnapshot();
   $('#manageLabel').textContent=data.range.label;
   $('#budgetTitle').textContent='Tiến độ chi tiêu · tháng '+data.month.slice(5)+'/'+data.month.slice(0,4);
-  renderHud(data);renderCategories(data);renderSavings();
+  renderHud(data);renderCategories(data);renderSavings();renderYear();
 }
 function mount(context){
   ctx=context;
@@ -253,11 +322,13 @@ function mount(context){
   $('#savingList').onclick=savingClick;
   $('#savingList').addEventListener('toggle',event=>{const id=event.target.dataset?.history;if(id)event.target.open?openHistory.add(id):openHistory.delete(id)},true);
   $('#addSavingGoal').onclick=()=>goalForm();
+  $('#yearPrev').onclick=()=>shiftYear(-1);$('#yearNext').onclick=()=>shiftYear(1);
+  $('#yearSummary').addEventListener('click',pickMonth);$('#yearSummary').addEventListener('pointerover',event=>{if(event.pointerType==='mouse')pickMonth(event)});
   /* Vẽ lại khi mở tab hoặc quay lại app, để tiến độ thời gian luôn đúng ngày */
   $('[data-main-tab="manage"]').addEventListener('click',()=>ctx.refresh());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 }
-window.__manage={mount,render,monthInfo,paceOf,savingPace,
+window.__manage={mount,render,monthInfo,paceOf,savingPace,yearSummary,
   exportData:readGoals,
   importData:list=>localStorage.setItem(STORE,JSON.stringify(cleanGoals(list)))};
 })();

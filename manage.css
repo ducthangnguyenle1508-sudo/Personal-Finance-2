@@ -120,3 +120,50 @@
   .saving-grid{grid-template-columns:minmax(0,1fr)}
   .pace-actions .btn{min-height:44px}
 }
+
+/* Cặp màu Thu/Chi phân biệt được cả với người khó nhận màu */
+#manageView{--chart-income:#199e70;--chart-expense:#d95926}
+#manageView .bar{background:var(--chart-income)}
+#manageView .bar.out{background:var(--chart-expense)}
+
+/* ---------- Tổng kết năm ---------- */
+#yearPanel .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#yearPanel .manage-nav strong{min-width:96px}
+#yearSummary h4{margin:0 0 8px;font-size:13px}
+.year-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.year-tile{display:grid;align-content:start;gap:3px;min-width:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--pale) 55%,transparent)}
+.year-tile span,.year-tile small{font-size:11px;color:var(--muted)}
+.year-tile strong{font-size:18px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.year-tile.negative strong{color:var(--lv-over)}
+.year-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:26px;align-items:start}
+.year-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:12px}
+.year-legend small{margin-left:auto;color:var(--muted);font-size:11px}
+.year-legend i,.year-readout i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:3px}
+.year-legend i.in,.year-readout i.in,.year-bars i.in{background:var(--chart-income)}
+.year-legend i.out,.year-readout i.out,.year-bars i.out{background:var(--chart-expense)}
+.year-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin-top:10px}
+.year-col{display:grid;grid-template-rows:150px auto;gap:5px;min-width:0;padding:6px 1px 4px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);font:inherit;cursor:pointer}
+.year-col.active{background:var(--pale);border-color:var(--line);color:var(--ink);font-weight:700}
+.year-bars{display:flex;justify-content:center;align-items:flex-end;gap:2px;height:100%;border-bottom:1px solid var(--line)}
+.year-bars i{width:min(40%,14px);border-radius:4px 4px 0 0}
+.year-col small{font-size:11px}
+.year-readout{display:flex;flex-wrap:wrap;gap:3px 14px;margin:10px 0 0;font-size:12px;font-variant-numeric:tabular-nums}
+.year-readout strong{width:100%}
+.year-highlights{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.year-highlights b{color:var(--ink)}
+.year-details{margin-top:8px;font-size:12px}
+.year-details summary{cursor:pointer;min-height:36px;display:list-item;line-height:36px;color:var(--green);font-weight:650}
+.year-table{width:100%;min-width:0!important;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.year-table th,.year-table td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:12px;white-space:nowrap}
+.year-table th:first-child{text-align:left}
+.year-table .negative{color:var(--lv-over)}
+.year-categories{list-style:none;display:grid;gap:12px;margin:0;padding:0;font-size:12px}
+.year-categories li>div:first-child{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;margin-bottom:5px}
+.year-categories b{font-variant-numeric:tabular-nums}
+.year-track{height:8px;border-radius:99px;background:color-mix(in srgb,var(--chart-expense) 15%,transparent);overflow:hidden}
+.year-track i{display:block;height:100%;border-radius:99px;background:var(--chart-expense)}
+.hide-balances .year-chart{visibility:hidden}
+@media(max-width:360px){.year-table th,.year-table td{padding:6px 2px;font-size:11px;letter-spacing:-.02em}.year-table thead th:first-child{font-size:0}.year-table thead th:first-child::after{content:'T';font-size:11px}#yearPanel{padding-left:12px;padding-right:12px}}
+@media(max-width:800px){.year-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.year-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.year-tile strong{font-size:15px}.year-col{grid-template-rows:130px auto}#yearPanel .panel-head{flex-wrap:wrap}}
+#yearPanel .btn:disabled{opacity:.35;cursor:default}
