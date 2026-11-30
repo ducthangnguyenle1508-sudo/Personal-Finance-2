@@ -151,4 +151,22 @@ tbody tr{transition:background .12s}tbody tr:hover{background:#f8faf8}.field inp
 .day-sum .in{color:var(--green)}
 .day-sum .out{color:#b42318}
 .dark .day-sum .out{color:#ff9c91}
-@media(min-width:801px){#cashflowView #transactionsBody tr.day-head td,#cashflowView #transactionsBody tr.day-tools td{display:table-cell;padding:10px 12px}.day-sum{float:right}}
+@media(min-width:561px){#cashflowView #transactionsBody tr.day-head,#cashflowView #transactionsBody tr.day-tools{display:table-row}#cashflowView #transactionsBody tr.day-head td,#cashflowView #transactionsBody tr.day-tools td{display:table-cell;padding:10px 12px}#cashflowView #transactionsBody tr.day-head.open td{border-bottom:1px solid var(--green)}#cashflowView #transactionsBody tr.day-head td{border-bottom:1px solid var(--line)}.day-sum{float:right}}
+
+/* Ô nhập cân đều (đặc biệt ô ngày trên iPhone vốn tự rộng hơn khung) */
+.field{grid-template-columns:minmax(0,1fr)}
+.field[hidden]{display:none!important}
+.sheet-form,.tx-extra{grid-template-columns:minmax(0,1fr)}
+.field>*,.form-grid>*,.sheet-form>*{min-width:0;max-width:100%}
+.field input:not([type=checkbox]):not([type=radio]),.field select,.sheet-form .field select,.loan-migration-item input:not([type=checkbox]):not([type=radio]),.loan-migration-item select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:48px;min-height:48px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;line-height:24px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{display:block;min-height:24px;margin:0;text-align:left}
+input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
+input[type=date]::-webkit-datetime-edit{flex:1;padding:0}
+.field input[type=date]{display:flex;align-items:center}
+.form-grid .tx-wallet{margin-top:0}
+.form-grid #debtFields{grid-column:1/-1}
+#fields>.field{margin-top:13px}
+.transaction-filters .field{min-width:0}
+@media(max-width:560px){.form-grid{grid-template-columns:minmax(0,1fr)}.field input,.field select{font-size:16px}}
+@media(max-width:640px){.transaction-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
