@@ -15,18 +15,15 @@ const arrow=value=>value>0?'▲ ':value<0?'▼ ':'● ';
 /* ---------- Đầu tư ---------- */
 function savedSnapshots(){try{const list=JSON.parse(localStorage.getItem('so-dau-tu-snapshots-v1')||'[]');return Array.isArray(list)?list.filter(item=>item&&/^\d{4}-\d{2}$/.test(item.month)&&Number.isFinite(Number(item.value))):[]}catch{return []}}
 function localMonth(){const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')}
-function investment({total,debt,unrealized,cost,groups,mode,fmt}){
+function investment({total,debt,groups,fmt}){
   if(!$('#investBoard'))return;
-  $('#investMode').textContent='Tổng quan tài sản · theo '+(mode==='market'?'giá thị trường':'giá vốn');
   const chips=[];
   const previous=savedSnapshots().filter(item=>item.month<localMonth()).sort((a,b)=>a.month.localeCompare(b.month)).pop();
   if(previous&&Number(previous.value)>0){
     const change=total-Number(previous.value),month=previous.month.slice(5)+'/'+previous.month.slice(0,4);
     chips.push(chip(change>0?'up':change<0?'down':'',arrow(change)+'Tổng tài sản '+signed(change,fmt)+' ('+percent(Math.abs(change)/previous.value)+') so với '+month));
   }
-  if(mode==='market'&&cost>0)chips.push(chip(unrealized>0?'up':unrealized<0?'down':'',arrow(unrealized)+(unrealized<0?'Lỗ ':unrealized>0?'Lãi ':'Hòa vốn · ')+percent(Math.abs(unrealized)/cost)+' trên vốn vàng, cổ phiếu'));
   $('#investChips').innerHTML=chips.join('');
-  $('#unrealizedTotal').className=unrealized>0?'up':unrealized<0?'down':'';
   $('#netWorth').classList.toggle('down',total-debt<0);
   const ratio=total>0?debt/total:0;
   $('#debtRatio').textContent=total>0?percent(ratio):'—';

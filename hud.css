@@ -74,3 +74,9 @@
 /* Thu chi: Sổ giao dịch ở trên, Dòng tiền ở dưới */
 #cashflowView #flowBoard{margin:18px 0 0}
 @media(max-width:560px){#cashflowView #flowBoard{margin-top:14px}}
+
+/* 5 ô tài sản: hàng 3 + hàng 2; trên điện thoại ô tổng chiếm cả hàng */
+.board .asset-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+.asset-tiles .hud-tile{grid-column:span 2}
+.asset-tiles .hud-tile:nth-child(n+4){grid-column:span 3}
+@media(max-width:560px){.board .asset-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.asset-tiles .hud-tile,.asset-tiles .hud-tile:nth-child(n+4){grid-column:auto}.asset-tiles .hud-tile:first-child{grid-column:1/-1}}
