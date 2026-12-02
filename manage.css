@@ -167,3 +167,5 @@
 @media(max-width:800px){.year-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.year-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.year-tile strong{font-size:15px}.year-col{grid-template-rows:130px auto}#yearPanel .panel-head{flex-wrap:wrap}}
 #yearPanel .btn:disabled{opacity:.35;cursor:default}
+.pace-outside>.pace-grid{display:grid}
+.pace-card.lv-idle .pace-name small{color:var(--muted)}

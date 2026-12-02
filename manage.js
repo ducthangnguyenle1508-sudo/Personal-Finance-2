@@ -3,6 +3,9 @@
 'use strict';
 const STORE='so-dau-tu-saving-goals-v1';
 const GAUGE_MAX=1.6;
+/* Khoản đóng một lần trong tháng: không tính tiến độ chi tiêu, chỉ hiện trạng thái đã đóng / chưa đóng */
+const FIXED_NAMES=['Tiền nhà','Góp quỹ'];
+const isFixed=name=>FIXED_NAMES.includes(String(name||'').trim());
 const LEVELS={
   slow:{label:'Chậm hơn tiến độ',icon:'▽'},
   good:{label:'Chi tiêu tốt',icon:'✓'},
@@ -60,17 +63,21 @@ const chip=(level,text)=>'<span class="pace-chip lv-'+level+'"><i aria-hidden="t
 /* ---------- Dữ liệu ngân sách của tháng đang chọn ---------- */
 function budgetSnapshot(){
   const range=ctx.range(),month=range.month,info=monthInfo(month,ctx.today()),spending=ctx.spending(month);
-  const rows=Object.entries(ctx.limits(month)).map(([id,limit])=>{
+  const all=Object.entries(ctx.limits(month)).map(([id,limit])=>{
     const record=ctx.category(id),amount=Number(limit)||0,spent=spending[id]||0;
     return {id,record,name:record?.name||'Danh mục đã ẩn',limit:amount,spent,isDefault:ctx.isDefaultLimit(month,id),...paceOf(spent,amount,info.elapsed)};
   }).filter(row=>row.limit>0&&row.name!=='Cho vay');
+  const rows=all.filter(row=>!isFixed(row.name));
+  const fixed=all.filter(row=>isFixed(row.name));
+  Object.entries(spending).forEach(([id,spent])=>{const name=ctx.category(id)?.name;if(isFixed(name)&&!fixed.some(row=>row.id===id))fixed.push({id,record:ctx.category(id),name,limit:0,spent,isDefault:false})});
+  fixed.sort((a,b)=>FIXED_NAMES.indexOf(a.name)-FIXED_NAMES.indexOf(b.name));
   const order={over:0,risk:1,fast:2,good:3,slow:4,idle:5};
   rows.sort((a,b)=>order[a.level]-order[b.level]||b.used-a.used);
   const budgeted=new Set(rows.map(row=>row.id));
-  const outside=Object.entries(spending).filter(([id])=>!budgeted.has(id))
+  const outside=Object.entries(spending).filter(([id])=>!budgeted.has(id)&&!isFixed(ctx.category(id)?.name))
     .map(([id,spent])=>({id,spent,name:ctx.category(id)?.name||'Khác'})).sort((a,b)=>b.spent-a.spent);
   const limit=rows.reduce((sum,row)=>sum+row.limit,0),spent=rows.reduce((sum,row)=>sum+row.spent,0);
-  return {range,month,info,rows,outside,limit,spent,total:paceOf(spent,limit,info.elapsed)};
+  return {range,month,info,rows,fixed,outside,limit,spent,total:paceOf(spent,limit,info.elapsed)};
 }
 
 /* ---------- HUD ---------- */
@@ -140,11 +147,23 @@ function categoryCard(row,info){
     '<div class="pace-foot">'+chip(row.level,LEVELS[row.level].label+(row.index===null?'':' · '+indexText(row.index)))+'<span class="pace-advice">'+advice+'</span>'+
     '<span class="pace-actions"><button class="btn" data-budget-edit="'+esc(row.id)+'">Sửa</button><button class="del" data-budget-del="'+esc(row.id)+'" data-budget-scope="'+(row.isDefault?'default':'month')+'" aria-label="Xóa hạn mức '+esc(row.name)+'">×</button></span></div></article>';
 }
+function fixedCard(row){
+  let level,label;
+  if(row.limit>0&&row.spent>row.limit){level='over';label='Chi vượt dự kiến'}
+  else if(row.limit>0&&row.spent>=row.limit){level='good';label='Đã đóng'}
+  else if(row.spent>0&&row.limit>0){level='fast';label='Đã đóng một phần'}
+  else if(row.spent>0){level='good';label='Đã đóng'}
+  else{level='idle';label='Chưa đóng'}
+  const remaining=row.limit-row.spent,detail=row.limit>0?(remaining>0&&row.spent>0?'Còn thiếu '+ctx.vnd(remaining):remaining<0?'Vượt '+ctx.vnd(-remaining):''):'Chưa đặt số tiền dự kiến';
+  const edit='<button class="btn" data-budget-edit="'+esc(row.id)+'">Sửa</button>'+(row.limit>0?'<button class="del" data-budget-del="'+esc(row.id)+'" data-budget-scope="'+(row.isDefault?'default':'month')+'" aria-label="Xóa số tiền dự kiến '+esc(row.name)+'">×</button>':'');
+  return '<article class="pace-card lv-'+level+'" data-category="'+esc(row.id)+'"><div class="pace-head"><div class="pace-name"><strong>'+esc(row.name)+'</strong><small>'+ctx.vnd(row.spent)+(row.limit>0?' / '+ctx.vnd(row.limit):'')+'</small></div></div><div class="pace-foot">'+chip(level,label)+(detail?'<span class="pace-advice">'+detail+'</span>':'')+'<span class="pace-actions">'+edit+'</span></div></article>';
+}
 function renderCategories(data){
   const host=$('#budgetList');if(!host)return;
+  const fixedBlock=data.fixed.length?'<div class="pace-outside"><h4>Khoản đóng một lần (không tính tiến độ)</h4><div class="pace-grid">'+data.fixed.map(fixedCard).join('')+'</div></div>':'';
   const cards=data.rows.length?'<div class="pace-grid">'+data.rows.map(row=>categoryCard(row,data.info)).join('')+'</div>':'<p class="note">Chưa đặt ngân sách cho tháng '+data.month.slice(5)+'/'+data.month.slice(0,4)+'. Bấm “Hạn mức tháng” để bắt đầu.</p>';
   const outside=data.outside.length?'<div class="pace-outside"><h4>Đã chi nhưng chưa đặt hạn mức</h4><div>'+data.outside.map(item=>'<button class="btn" data-budget-edit="'+esc(item.id)+'">'+esc(item.name)+' · '+ctx.vnd(item.spent)+' <span aria-hidden="true">＋</span></button>').join('')+'</div></div>':'';
-  host.innerHTML=cards+outside;
+  host.innerHTML=cards+fixedBlock+outside;
 }
 
 /* ---------- Mục tiêu tiết kiệm ---------- */
