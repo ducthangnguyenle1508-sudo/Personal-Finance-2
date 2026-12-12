@@ -405,3 +405,35 @@ body{font-variant-numeric:tabular-nums}
   .loan-table td::before{text-align:left}
 }
 @media(max-width:360px){#investmentView .board .hud-tile strong{font-size:14px}}
+
+/* ---------- Bố cục mobile: phân bổ, cho vay, mua bán ---------- */
+.target-row>span{display:grid}.target-row small{color:var(--muted);font-size:11px}
+.target-row strong{display:grid;justify-items:end}
+.target-row em{font-style:normal;font-size:11px;font-weight:700}
+.gap-under{color:#b7791f}.gap-over{color:#2b7cb3}.gap-ok{color:var(--green)}
+.dark .gap-under{color:#f2c45a}.dark .gap-over{color:#7cc8f2}
+.loan-progress{display:block;height:6px;margin:6px 0 3px;border-radius:99px;background:var(--pale);overflow:hidden}
+.loan-progress i{display:block;height:100%;background:var(--green)}
+@media(max-width:800px){
+  #investmentView .tabs{margin-left:0;margin-right:0;justify-content:start}
+  #investmentView .tabs .tab{display:flex;align-items:center;justify-content:center;font-size:12px}
+  .loan-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px 44px}
+  .loan-actions .btn.icon-act{width:44px}
+  #investmentView .history-type tr.trade-row{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"name type" "date date" "qty price" "total pl"}
+  #investmentView .history-type .trade-row td{min-width:0;text-align:left;white-space:normal}
+  #investmentView .history-type .trade-row .t-name{grid-area:name;font-weight:700}
+  #investmentView .history-type .trade-row .t-type{grid-area:type;text-align:right}
+  #investmentView .history-type .trade-row .t-date{grid-area:date}
+  #investmentView .history-type .trade-row .t-qty{grid-area:qty}
+  #investmentView .history-type .trade-row .t-price{grid-area:price;text-align:right}
+  #investmentView .history-type .trade-row .t-total{grid-area:total}
+  #investmentView .history-type .trade-row .t-pl{grid-area:pl;text-align:right}
+}
+@media(max-width:800px){
+  #investmentView .history-type tr.trade-row{display:grid}
+  #investmentView .history-type tr.trade-row::after{display:none}
+  #investmentView .history-type .trade-row .t-qty::before{content:"Khối lượng: ";color:var(--muted)}
+  #investmentView .history-type .trade-row .t-price::before{content:"Giá: ";color:var(--muted)}
+  #investmentView .history-type .trade-row .t-total::before{content:"Tổng: ";color:var(--muted)}
+  #investmentView .history-type .trade-row .t-pl::before{content:"Lãi/lỗ: ";color:var(--muted)}
+}

@@ -1,6 +1,8 @@
 /* HUD tổng quan cho tab Đầu tư và Thu chi. Số tiền chính do app.js ghi, file này vẽ phần trực quan đi kèm. */
 (function(){
 'use strict';
+const ICON_PATHS={'all': 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', 'gold': 'M9 9a6 6 0 1 0 0 12 6 6 0 0 0 0-12M11 4a6 6 0 0 1 9 9', 'stock': 'M3 17l6-6 4 4 8-8M15 7h6v6', 'saving': 'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 21h18', 'cash': 'M3 6h16v3M3 6v14h18V9H3M16 14h2', 'debt': 'M3 5h18v14H3zM3 10h18M7 15h3', 'loan': 'M4 8h14l-4-4M20 16H6l4 4', 'net': 'M12 3l9 9-9 9-9-9z', 'in': 'M12 4v14M6 12l6 6 6-6', 'out': 'M12 20V6M6 12l6-6 6 6', 'edit': 'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3', 'trash': 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14', 'avg': 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4'};
+window.__ic=key=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON_PATHS[key]+'"/></svg>';
 const $=selector=>document.querySelector(selector);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hidden=()=>document.documentElement.classList.contains('hide-balances');

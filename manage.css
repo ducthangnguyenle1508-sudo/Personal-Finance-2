@@ -169,3 +169,22 @@
 #yearPanel .btn:disabled{opacity:.35;cursor:default}
 .pace-outside>.pace-grid{display:grid}
 .pace-card.lv-idle .pace-name small{color:var(--muted)}
+
+/* ---------- Icon, thẻ danh mục và sức khỏe tài chính ---------- */
+#manageView .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#manageView .hud-tile>span,#manageView #healthMetrics .metric>span{display:flex;align-items:center;gap:6px}
+#manageView .pace-icon{color:var(--cat);background:color-mix(in srgb,var(--cat) 16%,transparent);border-color:transparent}
+#manageView .pace-icon .ic{width:19px;height:19px}
+#manageView .pace-actions{align-self:flex-start;gap:0}
+#manageView .icon-act{display:grid;place-items:center;width:40px;min-width:40px;height:44px;min-height:44px;padding:0;border:0;background:none;color:var(--muted);box-shadow:none}
+#manageView .del.icon-act{color:var(--lv-over)}
+#manageView .pace-percent{margin-left:auto;font-size:15px}
+#manageView .pace-percent.big{font-size:13px;color:var(--lv)}
+#manageView .pace-advice{width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.pace-outside>.note{margin:-4px 0 10px;font-size:12px}
+#manageView #healthMetrics .metric{flex-direction:column;justify-content:flex-start}
+#manageView #healthMetrics .metric>span{font-size:12px;font-weight:700;color:var(--ink)}
+#manageView #healthMetrics .metric small{font-size:11px;line-height:1.4;color:var(--muted)}
+.chart-end{margin:0 0 6px;text-align:right;font-size:12px;color:var(--muted)}
+.chart-end b{color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:560px){body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--white);z-index:14}}

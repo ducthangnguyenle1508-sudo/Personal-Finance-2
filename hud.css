@@ -80,3 +80,10 @@
 .asset-tiles .hud-tile{grid-column:span 2}
 .asset-tiles .hud-tile:nth-child(n+4){grid-column:span 3}
 @media(max-width:560px){.board .asset-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.asset-tiles .hud-tile,.asset-tiles .hud-tile:nth-child(n+4){grid-column:auto}.asset-tiles .hud-tile:first-child{grid-column:1/-1}}
+
+/* ---------- Icon, số liệu và thao tác ---------- */
+body{font-variant-numeric:tabular-nums}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;vertical-align:-3px;margin-right:6px}
+.icon-act .ic{margin:0;width:18px;height:18px}
+.row-actions{display:inline-flex;gap:6px}
+button.icon-act{display:inline-grid;place-items:center;width:44px;min-width:44px;min-height:44px;padding:0}
