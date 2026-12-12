@@ -1,0 +1,60 @@
+/* ===== Lớp trau chuốt giao diện: chỉ kiểu hiển thị. Gỡ thẻ link trong index.html để quay lại. ===== */
+:root{--r-lg:16px;--r-md:12px;--r-pill:999px}
+html.dark{--bg:#0c120f;--white:#15201a;--surface-raised:#15201a;--surface-soft:#1c2a22;--pale:#203228;--line:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.18);--ink:#e9f1ec;--muted:#9cafa4;--green:#6cc794;--red:#f0928a;--chart-income:#4cc38a;--chart-expense:#ee8a7d}
+body{line-height:1.45}
+.panel,.advanced-panel,.dialog{border:1px solid var(--line);border-radius:var(--r-lg)}
+html.dark .panel,html.dark .advanced-panel{background:var(--white);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.pace-card,.saving-card,.year-tile,.hud-tile,#healthMetrics .metric,#investmentView .history-type tr.trade-row{border-radius:var(--r-md)}
+html.dark .pace-card,html.dark .saving-card,html.dark .year-tile,html.dark #manageView #healthMetrics .metric,html.dark #investmentView .history-type tr.trade-row{background:var(--surface-soft);border-color:var(--line)}
+html.dark .pace-card,html.dark .saving-card{border-left-color:var(--lv)}
+html.dark .saving-ring::before,html.dark #manageView .donut:after{background:var(--surface-soft)}
+html.dark #manageView .donut:after{background:var(--white)}
+.btn,.field input,.field select,.field textarea{border-radius:var(--r-md)}
+.tab,.pace-chip,.board-chip,.trade-badge{border-radius:var(--r-pill)}
+html.dark .field input,html.dark .field select,html.dark .field textarea{background:var(--surface-soft);border-color:var(--line)}
+
+/* Chữ và số */
+.value,.board-hero,.hud-tile strong,.year-tile strong,.metric strong,.pace-percent,td.num,#txAmount{font-variant-numeric:tabular-nums}
+.panel-head h2,.panel-head h3{font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.field label{font-size:13px;font-weight:600}
+.note,.footnote,.sub,.secondary,.hud-tile small,.year-tile small,.metric small,.pace-advice,.pace-name small{line-height:1.5}
+.hud-tile strong,.year-tile strong{font-weight:750;line-height:1.3}
+
+/* Nút phụ và trạng thái tương tác */
+.icon-act,.icon-btn,.manage-nav .btn,.period-nav .btn{border-radius:var(--r-md)}
+html.dark .manage-nav .btn,html.dark .period-nav .btn,html.dark .icon-btn{background:var(--surface-soft);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button:active:not(:disabled){filter:brightness(1.15)}
+button:disabled{opacity:.4}
+
+/* Màu theo ý nghĩa: xanh là tốt, hổ phách là cảnh báo, san hô là vượt */
+html.dark #manageView{--lv-slow:#62d3bd;--lv-good:#6fdba0;--lv-fast:#f0c063;--lv-risk:#f5a064;--lv-over:#f0928a}
+html.dark #manageView .hud{--lv-slow:#62d3bd}
+#manageView .pace-icon{filter:saturate(.7)}
+
+/* Biểu đồ */
+#cumulativeChart svg{display:block;overflow:visible;padding:4px 6px;box-sizing:border-box}
+#cumulativeChart polyline{stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linecap:round}
+#barChart{gap:8px;padding-top:8px}
+#barChart .bar,.year-bars i{border-radius:5px 5px 0 0}
+#barChart .bar-label{margin-top:6px;font-size:11px;color:var(--muted)}
+#donutChart{gap:18px;line-height:1.5}
+
+/* Cửa sổ Thêm giao dịch */
+html.dark #transactionModal .dialog.tx-sheet{--tx-field:#1c2a22;--tx-border:rgba(255,255,255,.08);--tx-muted:#9cafa4;background:#15201a}
+#transactionModal .tx-cat-btn{border-radius:var(--r-md)}
+html.dark .dialog{background:var(--white);box-shadow:0 -10px 34px rgba(0,0,0,.45)}
+
+@media(max-width:560px){
+  .panel,.advanced-panel{padding:16px 14px}
+  .shell .panel-head{gap:10px;margin-bottom:14px}
+  .pace-card,.saving-card{padding:16px 14px}
+  .pace-grid,.saving-grid{gap:12px}
+  .manage-section{margin-top:14px}
+  .board .hud-tiles,.hud-tiles{gap:10px}
+  .hud-tile{padding:12px}
+  .hud-tile strong{font-size:16px}
+  .field input,.field select{min-height:46px;font-size:16px}
+  #tbody td,#transactionsBody td{line-height:1.5}
+  .dialog{border-radius:20px 20px 0 0;border-bottom:0}
+}
