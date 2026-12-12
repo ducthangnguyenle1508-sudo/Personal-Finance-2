@@ -478,6 +478,7 @@ async function tradeForm(){
   if(!tradable.length){A.toast('Thêm vàng hoặc cổ phiếu trước');return}
   const wallets=allWallets();if(!wallets.length){A.toast('Chưa có ví để chọn');return}
   const result=await openSheet({title:'Ghi mua/bán',fields:[
+    {name:'date',label:'Ngày giao dịch',type:'date',value:today(),required:true},
     {name:'assetId',label:'Khoản đầu tư',type:'select',options:tradable.map(item=>({value:item.id,label:item.name+' · '+types[item.type]}))},
     {name:'side',label:'Loại giao dịch',type:'select',options:[{value:'buy',label:'Mua'},{value:'sell',label:'Bán'}]},
     {name:'qty',label:'Khối lượng / số cổ phiếu',type:'number',required:true},
@@ -486,6 +487,7 @@ async function tradeForm(){
   ]});if(!result)return;
   const position=assets().find(item=>item.id===result.assetId),wallet=allWallets().find(item=>item.id===result.walletId);
   const qty=A.parseQty(result.qty),price=money(result.price);if(!position||!wallet||qty<=0||price<=0)return;
+  const date=result.date||today();if(date>today()){A.toast('Ngày giao dịch không được sau hôm nay');return}
   if(result.side==='sell'&&qty>A.num(position.qty)){A.toast('Số lượng bán vượt quá số đang nắm giữ');return}
   const amount=Math.round(qty*price);
   if(result.side==='buy'&&localStorage.getItem('so-dau-tu-block-overdraft')==='1'&&wallet.balance<amount){A.toast('Số dư ví không đủ cho giao dịch mua');return}
@@ -496,8 +498,8 @@ async function tradeForm(){
     if(item.qty<=1e-9){item.qty=0;item.fee=0;item.closed=true}
   }else{const oldQty=A.num(item.qty),newQty=oldQty+qty;item.price=(A.num(item.price)*oldQty+price*qty)/newQty;item.qty=newQty;item.closed=false}
   saveAssets(list);
-  saveTx(tx().concat({id:crypto.randomUUID(),date:today(),type:'trade',kind:'trade',side:result.side,amount,walletId:wallet.id,assetId:item.id,note:(result.side==='buy'?'Mua tài sản: ':'Bán tài sản: ')+item.name}));
-  trades.push({id:crypto.randomUUID(),assetId:item.id,assetType:item.type,date:today(),asset:item.name,type:result.side,qty,price,amount:qty*price,realized,fee:allocatedFee,wallet:wallet.name});write(K.trades,trades);renderAll();
+  saveTx(tx().concat({id:crypto.randomUUID(),date,type:'trade',kind:'trade',side:result.side,amount,walletId:wallet.id,assetId:item.id,note:(result.side==='buy'?'Mua tài sản: ':'Bán tài sản: ')+item.name}));
+  trades.push({id:crypto.randomUUID(),assetId:item.id,assetType:item.type,date,asset:item.name,type:result.side,qty,price,amount:qty*price,realized,fee:allocatedFee,wallet:wallet.name});write(K.trades,trades);renderAll();
 }
 function tradeAssetType(t){if(t.assetType==='gold'||t.assetType==='stock')return t.assetType;const item=assets().find(x=>x.id===t.assetId)||assets().find(x=>x.name===t.asset);return item?.type==='stock'?'stock':'gold'}
 function ensureInitialTrades(){let changed=false;assets().filter(x=>(x.type==='gold'||x.type==='stock')&&!x.closed&&A.num(x.qty)>0).forEach(x=>{const linked=trades.some(t=>t.assetId===x.id||(!t.assetId&&t.asset===x.name));if(!linked){trades.push({id:crypto.randomUUID(),assetId:x.id,assetType:x.type,asset:x.name||types[x.type],type:'buy',qty:A.num(x.qty),price:A.num(x.price),amount:val(x),realized:0,date:x.buyDate||today(),baseline:true});changed=true}});if(changed)write(K.trades,trades)}
@@ -507,12 +509,36 @@ function tradeView(t){
   const item=assets().find(x=>x.id===t.assetId);
   return {name:item?.name||t.asset||'',date:t.baseline&&item?(item.buyDate||''):(t.date||'')};
 }
+/* Từng lần mua của một tài sản, để hiện đúng ngày ở Danh mục tài sản */
+window.__buys=item=>{
+  const own=trades.filter(t=>t.assetId===item.id),sum=side=>own.filter(t=>t.type===side).reduce((s,t)=>s+A.num(t.qty),0);
+  const list=own.filter(t=>t.type==='buy').map(t=>({date:tradeView(t).date,qty:A.num(t.qty),price:A.num(t.price)}));
+  /* Phần nắm giữ từ trước, chưa có dòng mua riêng trong lịch sử */
+  const rest=A.num(item.qty)+sum('sell')-sum('buy');
+  if(list.length&&rest>1e-9)list.push({date:item.buyDate||'',qty:rest,price:null});
+  return list.sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+};
+/* Sửa ngày của một lần mua/bán đã ghi: chỉ đổi ngày, giữ nguyên khối lượng, giá và số dư */
+async function editTradeDate(id){
+  const trade=trades.find(t=>t.id===id);if(!trade)return;
+  const old=tradeView(trade).date;
+  const result=await openSheet({title:'Sửa ngày giao dịch',fields:[{name:'date',label:'Ngày giao dịch',type:'date',value:old,required:true}]});
+  const date=result?.date;if(!date)return;
+  if(date>today()){A.toast('Ngày giao dịch không được sau hôm nay');return}
+  if(trade.baseline){const list=assets(),item=list.find(x=>x.id===trade.assetId);if(item){item.buyDate=date;saveAssets(list)}}
+  else{
+    const ledger=tx(),entry=ledger.find(x=>x.type==='trade'&&x.assetId===trade.assetId&&x.date===trade.date&&x.side===trade.type&&x.amount===Math.round(trade.qty*trade.price));
+    if(entry){entry.date=date;saveTx(ledger)}
+  }
+  trade.date=date;write(K.trades,trades);renderAll();A.toast('Đã sửa ngày');
+}
+document.addEventListener('click',event=>{const id=event.target.closest('[data-trade-date]')?.dataset.tradeDate;if(id)editTradeDate(id)});
 function renderTradeRows(id,type){
   const list=trades.filter(t=>tradeAssetType(t)===type).map(t=>({t,view:tradeView(t)})).sort((a,b)=>(b.view.date||'').localeCompare(a.view.date||''));
   const unit=type==='gold'?'lượng':'CP';
   $('#'+id).innerHTML=list.length?list.map(({t,view})=>{
     const sell=t.type==='sell';
-    return '<tr class="trade-row"><td class="t-date">'+A.esc(A.dmy(view.date))+'</td><td class="t-name">'+A.esc(view.name)+'</td><td class="t-type"><span class="trade-badge '+(sell?'sell':'buy')+'">'+(sell?'Bán':'Mua')+(t.baseline?' · ban đầu':'')+'</span></td><td class="num t-qty">'+A.fmtNum(t.qty,6)+'<span class="unit"> '+unit+'</span></td><td class="num t-price">'+vnd(t.price)+'</td><td class="num t-total">'+vnd(t.amount??(A.num(t.qty)*A.num(t.price)))+'</td><td class="num t-pl'+(sell?(t.realized<0?' loss':' gain'):' none')+'">'+(sell?vnd(t.realized):'—')+'</td></tr>';
+    return '<tr class="trade-row"><td class="t-date">'+A.esc(A.dmy(view.date))+' <button type="button" class="btn icon-act" data-trade-date="'+A.esc(t.id)+'" aria-label="Sửa ngày giao dịch">'+window.__ic('edit')+'</button></td><td class="t-name">'+A.esc(view.name)+'</td><td class="t-type"><span class="trade-badge '+(sell?'sell':'buy')+'">'+(sell?'Bán':'Mua')+(t.baseline?' · ban đầu':'')+'</span></td><td class="num t-qty">'+A.fmtNum(t.qty,6)+'<span class="unit"> '+unit+'</span></td><td class="num t-price">'+vnd(t.price)+'</td><td class="num t-total">'+vnd(t.amount??(A.num(t.qty)*A.num(t.price)))+'</td><td class="num t-pl'+(sell?(t.realized<0?' loss':' gain'):' none')+'">'+(sell?vnd(t.realized):'—')+'</td></tr>';
   }).join(''):'<tr class="trade-empty"><td colspan="7" class="empty">Chưa có lịch sử '+(type==='gold'?'mua vàng':'mua cổ phiếu')+'.</td></tr>';
 }
 function renderTrades(){
