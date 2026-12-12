@@ -737,15 +737,27 @@ function injectWalletFlow(){
 }
 function renderWalletFlow(){
   const host=$('#walletFlow');if(!host)return;
-  const savingIds=new Set(allWallets(true).filter(wallet=>wallet.type==='saving').map(wallet=>wallet.id)),list=tx().filter(t=>!savingIds.has(t.walletId)),wallets=allWallets().filter(wallet=>wallet.type!=='saving');
-  const rows=wallets.map(wallet=>{let inflow=0,outflow=0;tx().forEach(t=>{const delta=transactionDeltas(t)[wallet.id]||0;if(delta>0)inflow+=delta;else if(delta<0)outflow-=delta});return {...wallet,inflow,outflow}}).sort((a,b)=>b.balance-a.balance);
-  const balance=rows.reduce((sum,row)=>sum+row.balance,0);
-  const income=list.reduce((sum,t)=>sum+cashflowAmount(t,'income'),0),expense=list.reduce((sum,t)=>sum+cashflowAmount(t,'expense'),0),max=Math.max(income,expense,1),net=income-expense;
+  const all=allWallets(true),savingIds=new Set(all.filter(wallet=>wallet.type==='saving').map(wallet=>wallet.id)),wallets=allWallets().filter(wallet=>wallet.type!=='saving'),ids=new Set(wallets.map(wallet=>wallet.id)),list=tx();
+  const rows=wallets.map(wallet=>{let inflow=0,outflow=0;list.forEach(t=>{const delta=transactionDeltas(t)[wallet.id]||0;if(delta>0)inflow+=delta;else if(delta<0)outflow-=delta});const asset=assets().find(item=>item.id===wallet.assetId);return {...wallet,inflow,outflow,opening:asset?storedMoney(asset.openingBalance??asset.amount):0}}).sort((a,b)=>b.balance-a.balance);
+  /* Mọi con số đều lấy từ đúng các ví đang hiển thị: số dư đầu kỳ + thu − chi + khác = số dư hiện tại */
+  let income=0,expense=0,other=0,looseCount=0,looseIn=0,looseOut=0;
+  list.forEach(t=>{
+    const mine=Object.entries(transactionDeltas(t)).filter(([id])=>ids.has(id)).reduce((sum,[,delta])=>sum+delta,0),touches=Object.keys(transactionDeltas(t)).some(id=>ids.has(id));
+    if(t.type==='income'||t.type==='expense'){
+      if(!touches){if(!savingIds.has(t.walletId)){looseCount++;if(t.type==='income')looseIn+=cashflowAmount(t,'income');else looseOut+=cashflowAmount(t,'expense')}return}
+      const moved=Math.abs(mine),part=Math.min(cashflowAmount(t,t.type),moved);
+      if(t.type==='income'){income+=part;other+=moved-part}else{expense+=part;other-=moved-part}
+      return;
+    }
+    other+=mine;
+  });
+  const balance=rows.reduce((sum,row)=>sum+row.balance,0),opening=rows.reduce((sum,row)=>sum+row.opening,0),max=Math.max(income,expense,1),net=income-expense;
   $('#wfTotal').textContent=vnd(balance);$('#wfIncome').textContent=vnd(income);$('#wfExpense').textContent=vnd(expense);
   $('#wfIncomeBar').style.width=Math.min(100,income/max*100)+'%';$('#wfExpenseBar').style.width=Math.min(100,expense/max*100)+'%';
+  const signedText=value=>(value<0?'−':value>0?'+':'')+vnd(Math.abs(value));
   const tile=(label,value,note)=>'<div class="hud-tile"><span>'+label+'</span><strong class="value">'+value+'</strong><small>'+note+'</small></div>';
-  $('#wfTiles').innerHTML=tile('Thu trừ chi',(net<0?'−':'')+vnd(Math.abs(net)),net<0?'Chi nhiều hơn thu':'Thu nhiều hơn chi')+tile('Số ví',String(rows.length),'Không gồm sổ tiết kiệm và ví ẩn')+tile('Số giao dịch',String(list.filter(t=>t.type==='income'||t.type==='expense').length),'Thu và chi, mọi thời điểm');
-  $('#wfList').innerHTML=rows.length?rows.map(row=>{const total=row.inflow+row.outflow,share=total?row.inflow/total*100:0;return '<li><div><span>'+A.esc(row.name)+'<small> · '+walletTypeName(row.type)+'</small></span><b class="value">'+vnd(row.balance)+'</b></div><div class="hud-track"><i style="width:'+share+'%"></i></div><small>Vào +'+vnd(row.inflow)+' · Ra −'+vnd(row.outflow)+'</small></li>'}).join(''):'<li class="board-empty">Chưa có ví.</li>';
+  $('#wfTiles').innerHTML=tile('Số dư đầu kỳ',vnd(opening),'Số dư ghi nhận khi tạo ví')+tile('Thu trừ chi',signedText(net),net<0?'Chi nhiều hơn thu':'Thu nhiều hơn chi')+tile('Biến động khác',signedText(other),'Chuyển sang sổ tiết kiệm, đầu tư, điều chỉnh số dư')+(looseCount?tile('Chưa gắn ví',String(looseCount)+' giao dịch','Thu '+vnd(looseIn)+' · Chi '+vnd(looseOut)+' — không tính vào số dư'):'');
+  $('#wfList').innerHTML=rows.length?rows.map(row=>{const total=row.inflow+row.outflow,share=total?row.inflow/total*100:0;return '<li><div><span>'+A.esc(row.name)+'<small> · '+walletTypeName(row.type)+'</small></span><b class="value">'+vnd(row.balance)+'</b></div><div class="hud-track"><i style="width:'+share+'%"></i></div><small>Vào +'+vnd(row.inflow)+' · Ra −'+vnd(row.outflow)+' (gồm cả chuyển, đầu tư, điều chỉnh)</small></li>'}).join(''):'<li class="board-empty">Chưa có ví.</li>';
 }
 function renderWallets(){
   const host=$('#walletPanel');if(!host)return;
