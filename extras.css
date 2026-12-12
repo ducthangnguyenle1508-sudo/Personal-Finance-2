@@ -231,14 +231,15 @@
 
 /* Đợt 5 fix: toast ẩn không được chặn thao tác; FAB nằm trên toast ẩn */
 .toast:not(.show){pointer-events:none;visibility:hidden}
-.quick-add-fab{z-index:45}
+.quick-add-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:15;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:var(--green);color:#fff;font-size:26px;line-height:1;display:grid;place-items:center;box-shadow:0 6px 18px #0b2b1f55;cursor:pointer}
+.quick-add-fab:active{transform:scale(.94)}
+body:has(#settingsScreen:not([hidden])) .quick-add-fab{display:none}
 /* Đợt 5 fix: chống tràn ngang trên mobile (tabs cuộn ngang trong khung, không nới layout) */
 .shell,.panel,.panel-head,.tabs,.table-wrap{min-width:0;max-width:100%}
 .panel-head>*{min-width:0}
 @media(max-width:800px){html,body{overflow-x:hidden}.panel-head{flex-wrap:wrap}.tabs{width:100%}}
 /* Thu chi: dòng tiền ví toàn thời gian thay cho khối dòng tiền theo kỳ */
-#cashflowView #flowBoard{display:none}
-#cashflowView #walletFlow{margin:18px 0 0}
+#cashflowView #walletFlow{margin:0 0 18px}
 .board-top li>div:first-child small{font-size:11px;color:#a9cbbb}
 #creditFields .note,#loanFields .note{margin:6px 0 0}
 #loanFields input,#recoverFields input,#recoverFields select,#creditFields select{margin-bottom:8px}
