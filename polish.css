@@ -58,3 +58,15 @@ html.dark .dialog{background:var(--white);box-shadow:0 -10px 34px rgba(0,0,0,.45
   #tbody td,#transactionsBody td{line-height:1.5}
   .dialog{border-radius:20px 20px 0 0;border-bottom:0}
 }
+
+/* Icon cạnh tên tài sản */
+#tbody .name-cell{display:flex;align-items:center;gap:8px}
+.asset-ic{--c:var(--green);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.asset-ic.t-gold{--c:#d6a645}.asset-ic.t-stock{--c:#62b0e8}.asset-ic.t-debt{--c:var(--red)}
+/* Thanh Đầu tư / Thu chi / Quản lý cố định ở đáy màn hình điện thoại */
+@media(max-width:800px){
+  .shell .main-nav{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:16;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-width:1px 0 0;border-radius:0;background:var(--white);box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+  body .shell{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  body .quick-add-fab{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+  body .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
