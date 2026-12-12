@@ -56,7 +56,7 @@ function savingPace(goal,current,todayIso){
 const esc=value=>ctx.A.esc(value);
 const percent=ratio=>(ratio*100).toLocaleString('vi-VN',{maximumFractionDigits:ratio>0&&ratio<0.1?1:0})+'%';
 const indexText=index=>index===null?'—':index>9.99?'9,99+':index.toFixed(2).replace('.',',');
-const dateText=iso=>String(iso).split('-').reverse().join('/');
+const dateText=iso=>String(iso).replace(/^\d\d(\d\d)-(\d\d)-(\d\d)$/,'$3/$2/$1');
 const clamp=value=>Math.max(0,Math.min(100,value));
 const chip=(level,text)=>'<span class="pace-chip lv-'+level+'"><i aria-hidden="true">'+LEVELS[level].icon+'</i>'+esc(text)+'</span>';
 

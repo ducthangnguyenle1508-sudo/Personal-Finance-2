@@ -20,7 +20,7 @@ function investment({total,debt,groups,fmt}){
   const chips=[];
   const previous=savedSnapshots().filter(item=>item.month<localMonth()).sort((a,b)=>a.month.localeCompare(b.month)).pop();
   if(previous&&Number(previous.value)>0){
-    const change=total-Number(previous.value),month=previous.month.slice(5)+'/'+previous.month.slice(0,4);
+    const change=total-Number(previous.value),month=previous.month.slice(5)+'/'+previous.month.slice(2,4);
     chips.push(chip(change>0?'up':change<0?'down':'',arrow(change)+'Tổng tài sản '+signed(change,fmt)+' ('+percent(Math.abs(change)/previous.value)+') so với '+month));
   }
   $('#investChips').innerHTML=chips.join('');
@@ -87,7 +87,7 @@ function cashflow({range,today,income,expense,transactions,periodTransactions,am
   const tile=(label,value,note)=>'<div class="hud-tile"><span>'+label+'</span><strong>'+value+'</strong><small>'+note+'</small></div>';
   $('#flowTiles').innerHTML=
     tile('Chi trung bình mỗi ngày',info.passed?fmt(spentToDate/info.passed):'—',info.passed?'tính trên '+info.passed+' ngày':'kỳ chưa bắt đầu')+
-    tile('Khoản chi lớn nhất',largest?fmt(largest.amount):'—',largest?esc(nameOf(largest.t))+' · '+esc(String(largest.t.date||'').split('-').reverse().join('/')):'chưa có khoản chi')+
+    tile('Khoản chi lớn nhất',largest?fmt(largest.amount):'—',largest?esc(nameOf(largest.t))+' · '+esc(String(largest.t.date||'').replace(/^\d\d(\d\d)-(\d\d)-(\d\d)$/,'$3/$2/$1')):'chưa có khoản chi')+
     tile('Số giao dịch thu chi',String(counted.length),counted.filter(t=>t.type==='income').length+' thu · '+counted.filter(t=>t.type==='expense').length+' chi');
 
   const byName=new Map();
