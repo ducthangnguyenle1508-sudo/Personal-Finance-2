@@ -737,14 +737,14 @@ function injectWalletFlow(){
 }
 function renderWalletFlow(){
   const host=$('#walletFlow');if(!host)return;
-  const list=tx(),wallets=allWallets();
-  const rows=wallets.map(wallet=>{let inflow=0,outflow=0;list.forEach(t=>{const delta=transactionDeltas(t)[wallet.id]||0;if(delta>0)inflow+=delta;else if(delta<0)outflow-=delta});return {...wallet,inflow,outflow}}).sort((a,b)=>b.balance-a.balance);
+  const savingIds=new Set(allWallets(true).filter(wallet=>wallet.type==='saving').map(wallet=>wallet.id)),list=tx().filter(t=>!savingIds.has(t.walletId)),wallets=allWallets().filter(wallet=>wallet.type!=='saving');
+  const rows=wallets.map(wallet=>{let inflow=0,outflow=0;tx().forEach(t=>{const delta=transactionDeltas(t)[wallet.id]||0;if(delta>0)inflow+=delta;else if(delta<0)outflow-=delta});return {...wallet,inflow,outflow}}).sort((a,b)=>b.balance-a.balance);
   const balance=rows.reduce((sum,row)=>sum+row.balance,0);
   const income=list.reduce((sum,t)=>sum+cashflowAmount(t,'income'),0),expense=list.reduce((sum,t)=>sum+cashflowAmount(t,'expense'),0),max=Math.max(income,expense,1),net=income-expense;
   $('#wfTotal').textContent=vnd(balance);$('#wfIncome').textContent=vnd(income);$('#wfExpense').textContent=vnd(expense);
   $('#wfIncomeBar').style.width=Math.min(100,income/max*100)+'%';$('#wfExpenseBar').style.width=Math.min(100,expense/max*100)+'%';
   const tile=(label,value,note)=>'<div class="hud-tile"><span>'+label+'</span><strong class="value">'+value+'</strong><small>'+note+'</small></div>';
-  $('#wfTiles').innerHTML=tile('Thu trừ chi',(net<0?'−':'')+vnd(Math.abs(net)),net<0?'Chi nhiều hơn thu':'Thu nhiều hơn chi')+tile('Số ví',String(rows.length),'Không tính ví đã ẩn')+tile('Số giao dịch',String(list.filter(t=>t.type==='income'||t.type==='expense').length),'Thu và chi, mọi thời điểm');
+  $('#wfTiles').innerHTML=tile('Thu trừ chi',(net<0?'−':'')+vnd(Math.abs(net)),net<0?'Chi nhiều hơn thu':'Thu nhiều hơn chi')+tile('Số ví',String(rows.length),'Không gồm sổ tiết kiệm và ví ẩn')+tile('Số giao dịch',String(list.filter(t=>t.type==='income'||t.type==='expense').length),'Thu và chi, mọi thời điểm');
   $('#wfList').innerHTML=rows.length?rows.map(row=>{const total=row.inflow+row.outflow,share=total?row.inflow/total*100:0;return '<li><div><span>'+A.esc(row.name)+'<small> · '+walletTypeName(row.type)+'</small></span><b class="value">'+vnd(row.balance)+'</b></div><div class="hud-track"><i style="width:'+share+'%"></i></div><small>Vào +'+vnd(row.inflow)+' · Ra −'+vnd(row.outflow)+'</small></li>'}).join(''):'<li class="board-empty">Chưa có ví.</li>';
 }
 function renderWallets(){
