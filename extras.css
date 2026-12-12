@@ -236,3 +236,9 @@
 .shell,.panel,.panel-head,.tabs,.table-wrap{min-width:0;max-width:100%}
 .panel-head>*{min-width:0}
 @media(max-width:800px){html,body{overflow-x:hidden}.panel-head{flex-wrap:wrap}.tabs{width:100%}}
+/* Thu chi: dòng tiền ví toàn thời gian thay cho khối dòng tiền theo kỳ */
+#cashflowView #flowBoard{display:none}
+#cashflowView #walletFlow{margin:18px 0 0}
+.board-top li>div:first-child small{font-size:11px;color:#a9cbbb}
+#creditFields .note,#loanFields .note{margin:6px 0 0}
+#loanFields input,#recoverFields input,#recoverFields select,#creditFields select{margin-bottom:8px}
