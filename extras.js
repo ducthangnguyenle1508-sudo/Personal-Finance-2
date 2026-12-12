@@ -238,10 +238,11 @@ function autoAttachCashWallet(){
     const wallet=defaultCashWallet(true);if(!wallet)return;
     const backupKey='backup-before-auto-cash-wallet';
     if(!localStorage.getItem(backupKey)){const snapshot={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);snapshot[key]=localStorage.getItem(key)}localStorage.setItem(backupKey,JSON.stringify(snapshot))}
-    const delta=loose.reduce((sum,t)=>sum+(transactionDeltas({...t,walletId:wallet.id})[wallet.id]||0),0);
-    loose.forEach(t=>{t.walletId=wallet.id});
-    A.updateItems(items=>items.map(item=>walletIdFor(item)===wallet.id?{...item,openingBalance:storedMoney(item.openingBalance??item.amount)-delta}:item));
-    saveTx(list);
+    const walletItem=assets().find(item=>walletIdFor(item)===wallet.id),balanceBefore=walletBalance(walletItem,list);
+    const attached=list.map(t=>loose.includes(t)?{...t,walletId:wallet.id}:t),balanceAfter=walletBalance(walletItem,attached);
+    const opening=storedMoney(walletItem.openingBalance??walletItem.amount)+(balanceBefore-balanceAfter);
+    saveTx(attached);
+    A.updateItems(items=>items.map(item=>item.id===walletItem.id?{...item,openingBalance:opening}:item));
   }
   localStorage.setItem(flag,'done');
 }
@@ -759,6 +760,24 @@ function injectWalletFlow(){
   if($('#walletFlow'))return;
   const anchor=$('#flowBoard');if(!anchor)return;
   anchor.insertAdjacentHTML('beforebegin','<section class="board" id="walletFlow" aria-label="Dòng tiền ví"><div class="board-main"><div class="hud-eyebrow">Dòng tiền ví · từ trước đến nay</div><span class="board-label">Tổng số dư các ví</span><div class="value board-hero" id="wfTotal">0 ₫</div><div class="board-flow"><div class="flow-line"><div><span class="flow-name">Tổng thu</span><div class="value" id="wfIncome">0 ₫</div></div><div class="hud-track"><i class="in" id="wfIncomeBar" style="width:0"></i></div></div><div class="flow-line"><div><span class="flow-name">Tổng chi</span><div class="value" id="wfExpense">0 ₫</div></div><div class="hud-track"><i class="out" id="wfExpenseBar" style="width:0"></i></div></div></div><div class="hud-tiles" id="wfTiles"></div></div><div class="board-side"><h3 style="margin-top:0">Theo từng ví</h3><ul class="board-top" id="wfList"></ul><p class="board-empty" style="margin:10px 0 0">Thanh: tỷ lệ tiền vào trên tổng vào và ra của ví. Không phụ thuộc tuần hay tháng đang xem.</p></div></section>');
+  $('#wfList').onclick=async event=>{
+    const actualId=event.target.closest('[data-wf-actual]')?.dataset.wfActual,openingId=event.target.closest('[data-wf-opening]')?.dataset.wfOpening,id=actualId||openingId;
+    if(!id)return;
+    const item=assets().find(entry=>entry.id===id);if(!item)return;
+    const opening=storedMoney(item.openingBalance??item.amount),balance=walletBalance(item),movement=balance-opening;
+    const field=value=>(value<0?'-':'')+A.formatCanonicalMoney(Math.abs(value));
+    if(actualId){
+      const result=await openSheet({title:'Khớp số dư thực tế · '+(item.name||'Ví'),fields:[{name:'actual',label:'Số dư thực tế hiện nay (₫). App tự chỉnh số dư đầu kỳ cho khớp, không tạo giao dịch.',type:'money',value:field(balance),required:true}]});
+      if(!result)return;
+      const actual=signedMoney(result.actual),next=actual-movement;
+      A.updateItems(items=>items.map(entry=>entry.id===id?{...entry,openingBalance:next}:entry));renderAll();A.toast('Đã khớp số dư: '+vnd(actual));
+    }else{
+      const result=await openSheet({title:'Số dư đầu kỳ · '+(item.name||'Ví'),fields:[{name:'opening',label:'Số dư đầu kỳ (₫). Số dư hiện tại = đầu kỳ + biến động giao dịch ('+(movement<0?'−':'+')+vnd(Math.abs(movement))+').',type:'money',value:field(opening),required:true}]});
+      if(!result)return;
+      const next=signedMoney(result.opening);
+      A.updateItems(items=>items.map(entry=>entry.id===id?{...entry,openingBalance:next}:entry));renderAll();A.toast('Số dư hiện tại: '+vnd(next+movement));
+    }
+  };
 }
 function renderWalletFlow(){
   const host=$('#walletFlow');if(!host)return;
@@ -781,8 +800,8 @@ function renderWalletFlow(){
   $('#wfIncomeBar').style.width=Math.min(100,income/max*100)+'%';$('#wfExpenseBar').style.width=Math.min(100,expense/max*100)+'%';
   const signedText=value=>(value<0?'−':value>0?'+':'')+vnd(Math.abs(value));
   const tile=(label,value,note)=>'<div class="hud-tile"><span>'+label+'</span><strong class="value">'+value+'</strong><small>'+note+'</small></div>';
-  $('#wfTiles').innerHTML=tile('Số dư đầu kỳ',vnd(opening),'Số dư ghi nhận khi tạo ví')+tile('Thu trừ chi',signedText(net),net<0?'Chi nhiều hơn thu':'Thu nhiều hơn chi')+tile('Biến động khác',signedText(other),'Chuyển sang sổ tiết kiệm, đầu tư, điều chỉnh số dư')+(looseCount?tile('Chưa gắn ví',String(looseCount)+' giao dịch','Thu '+vnd(looseIn)+' · Chi '+vnd(looseOut)+' — không tính vào số dư'):'');
-  $('#wfList').innerHTML=rows.length?rows.map(row=>{const total=row.inflow+row.outflow,share=total?row.inflow/total*100:0;return '<li><div><span>'+A.esc(row.name)+'<small> · '+walletTypeName(row.type)+'</small></span><b class="value">'+vnd(row.balance)+'</b></div><div class="hud-track"><i style="width:'+share+'%"></i></div><small>Vào +'+vnd(row.inflow)+' · Ra −'+vnd(row.outflow)+' (gồm cả chuyển, đầu tư, điều chỉnh)</small></li>'}).join(''):'<li class="board-empty">Chưa có ví.</li>';
+  $('#wfTiles').innerHTML=tile('Số dư đầu kỳ',vnd(opening),'Sửa được ở từng ví bên dưới')+tile('Thu trừ chi',signedText(net),net<0?'Chi nhiều hơn thu':'Thu nhiều hơn chi')+tile('Biến động khác',signedText(other),'Chuyển sang sổ tiết kiệm, đầu tư, điều chỉnh số dư')+(looseCount?tile('Chưa gắn ví',String(looseCount)+' giao dịch','Thu '+vnd(looseIn)+' · Chi '+vnd(looseOut)+' — không tính vào số dư'):'');
+  $('#wfList').innerHTML=rows.length?rows.map(row=>{const total=row.inflow+row.outflow,share=total?row.inflow/total*100:0;return '<li><div><span>'+A.esc(row.name)+'<small> · '+walletTypeName(row.type)+'</small></span><b class="value">'+vnd(row.balance)+'</b></div><div class="hud-track"><i style="width:'+share+'%"></i></div><small>Vào +'+vnd(row.inflow)+' · Ra −'+vnd(row.outflow)+' (gồm cả chuyển, đầu tư, điều chỉnh)</small><div class="mini-actions" style="margin-top:7px"><button class="btn" data-wf-actual="'+A.esc(row.assetId)+'">Khớp số dư thực tế</button><button class="btn" data-wf-opening="'+A.esc(row.assetId)+'">Sửa số dư đầu kỳ</button></div></li>'}).join(''):'<li class="board-empty">Chưa có ví.</li>';
 }
 function renderWallets(){
   const host=$('#walletPanel');if(!host)return;
