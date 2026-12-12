@@ -87,3 +87,15 @@ body{font-variant-numeric:tabular-nums}
 .icon-act .ic{margin:0;width:18px;height:18px}
 .row-actions{display:inline-flex;gap:6px}
 button.icon-act{display:inline-grid;place-items:center;width:44px;min-width:44px;min-height:44px;padding:0}
+
+/* ---------- Canh lại icon, thẻ mua bán, mục tiêu ---------- */
+.ic{margin:0;vertical-align:middle}
+.board-label,.board .hud-tile>span,.flow-line span.flow-name,.year-tile>span,#healthMetrics .metric>span,.tab{display:flex;align-items:center;gap:6px}
+.tab{justify-content:center}
+#manageView .pace-icon .ic,.icon-act .ic{margin:0}
+#investmentView .history-type tr.trade-row .t-total{margin:0;order:0;justify-self:start}
+#manageView .pace-foot:has(.pace-percent)::after{content:"";order:1;width:100%}
+#manageView .pace-percent~.pace-advice{order:2;width:auto;flex:1 1 0;min-width:0}
+#manageView .pace-foot .pace-percent{order:3}
+.goal-row .budget-head{flex-direction:column;align-items:stretch;gap:2px}
+.goal-row .budget-head>span:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
