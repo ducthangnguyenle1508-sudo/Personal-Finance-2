@@ -243,3 +243,49 @@ body:has(#settingsScreen:not([hidden])) .quick-add-fab{display:none}
 .board-top li>div:first-child small{font-size:11px;color:#a9cbbb}
 #creditFields .note,#loanFields .note{margin:6px 0 0}
 #loanFields input,#recoverFields input,#recoverFields select,#creditFields select{margin-bottom:8px}
+
+/* ===== Form Thêm giao dịch: giao diện mobile-first ===== */
+#transactionModal .dialog.tx-sheet{--tx-field:#f3f6f4;--tx-border:#dfe7e2;--tx-accent:#dc2626;--tx-tint:rgba(220,38,38,.1);--tx-muted:#66756d;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#transactionModal .dialog.tx-sheet[data-tx=income]{--tx-accent:#059669;--tx-tint:rgba(5,150,105,.1)}
+#transactionModal .dialog.tx-sheet[data-tx=transfer]{--tx-accent:#2563eb;--tx-tint:rgba(37,99,235,.1)}
+#transactionModal .dialog.tx-sheet[data-tx=credit]{--tx-accent:#b45309;--tx-tint:rgba(180,83,9,.1)}
+.dark #transactionModal .dialog.tx-sheet{--tx-field:#1a221e;--tx-border:rgba(255,255,255,.08);--tx-accent:#f87171;--tx-tint:rgba(248,113,113,.12);--tx-muted:#9fb0a6;background:#121715;border:1px solid rgba(255,255,255,.08);border-radius:24px 24px 0 0}
+.dark #transactionModal .dialog.tx-sheet[data-tx=income]{--tx-accent:#34d399;--tx-tint:rgba(52,211,153,.12)}
+.dark #transactionModal .dialog.tx-sheet[data-tx=transfer]{--tx-accent:#60a5fa;--tx-tint:rgba(96,165,250,.12)}
+.dark #transactionModal .dialog.tx-sheet[data-tx=credit]{--tx-accent:#fbbf24;--tx-tint:rgba(251,191,36,.12)}
+.dark #transactionModal .tx-sheet .form-actions{background:#121715}
+#transactionModal .tx-sheet .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#transactionModal .tx-sheet .form-grid>.tx-full,#transactionModal .tx-sheet .form-grid>.tx-wallet,#transactionModal .tx-sheet .form-grid>#debtFields{grid-column:1/-1}
+.tx-hidden{display:none!important}
+#transactionModal .tx-sheet .field label{font-size:12px;color:var(--tx-muted)}
+#transactionModal .tx-sheet .field input,#transactionModal .tx-sheet .field select{min-height:48px;padding:12px;border-radius:12px;background:var(--tx-field);border:1px solid var(--tx-border);color:var(--ink)}
+#transactionModal .tx-sheet .field input:focus,#transactionModal .tx-sheet .field select:focus{border-color:var(--tx-accent);box-shadow:0 0 0 3px var(--tx-tint)}
+.tx-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:var(--tx-field);border:1px solid var(--tx-border)}
+.tx-seg button{min-height:44px;padding:0 4px;border:0;border-radius:10px;background:transparent;color:var(--tx-muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.tx-seg button.active{background:var(--tx-tint);color:var(--tx-accent);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx-accent) 40%,transparent)}
+.tx-amount-wrap{position:relative}
+#transactionModal .tx-sheet .tx-amount-wrap input{font-size:30px;font-weight:700;line-height:1.2;min-height:64px;padding:12px 46px 12px 14px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tx-amount-wrap span{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:700;color:var(--tx-muted);pointer-events:none}
+.tx-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tx-chips button,.tx-days button{min-height:44px;border:1px solid var(--tx-border);border-radius:12px;background:var(--tx-field);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.tx-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tx-days button{font-size:13px;font-weight:500;color:var(--tx-muted)}
+.tx-chips button.active,.tx-days button.active{background:var(--tx-tint);border-color:color-mix(in srgb,var(--tx-accent) 50%,transparent);color:var(--tx-accent);font-weight:700}
+.tx-date{position:relative}
+.tx-date .tx-face,.tx-cat-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:0 12px;border:1px solid var(--tx-border);border-radius:12px;background:var(--tx-field);color:var(--ink);font:inherit;font-size:15px}
+.tx-date:focus-within .tx-face,.tx-cat-btn:focus-visible{border-color:var(--tx-accent);box-shadow:0 0 0 3px var(--tx-tint);outline:none}
+#transactionModal .tx-sheet .tx-date input{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;border:0}
+.tx-cat-btn{text-align:left;cursor:pointer}
+.tx-cat-btn .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-cat-btn:disabled{opacity:.6;cursor:default}
+.tx-cat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+.tx-cat-item{display:grid;justify-items:center;gap:4px;min-height:76px;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--pale);color:var(--ink);font:inherit;font-size:12px;line-height:1.25;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.tx-cat-item .ico{font-size:24px;line-height:1}
+.tx-cat-item.active{border-color:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 35%,transparent);font-weight:700}
+.dark .tx-cat-sheet{background:#121715;border:1px solid rgba(255,255,255,.08)}
+.dark .tx-cat-item{background:#1a221e;border-color:rgba(255,255,255,.08)}
+#transactionModal .tx-sheet .form-actions .btn{min-height:48px;padding:0 20px;border-radius:12px;font-size:15px}
+#transactionModal .tx-sheet .form-actions .btn.primary{background:#15803d;border-color:#15803d;color:#fff;font-weight:600}
+.dark #transactionModal .tx-sheet .form-actions .btn.primary{background:#22c55e;border-color:#22c55e;color:#04210f}
+#transactionModal .tx-sheet .form-actions .btn.primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+@media(max-width:380px){.tx-seg button{font-size:12px}.tx-cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

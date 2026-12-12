@@ -845,11 +845,100 @@ function renderWallets(){
 function applyTheme(){const mode=localStorage.getItem('so-dau-tu-theme')||(localStorage.getItem(K.dark)==='1'?'dark':'auto');const dark=mode==='dark'||(mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark)}
 function renderSettings(){const content=$('#settingsContent'),walletPanel=$('#walletPanel');if(!content)return;content.innerHTML='<section class="settings-card"><h3>Dữ liệu</h3><div class="settings-actions"><button class="btn" id="settingsExportJson">Xuất JSON</button><button class="btn" id="settingsImportJson">Nhập JSON</button><button class="btn" id="settingsExportCsv">Xuất CSV</button></div></section><section class="settings-card"><h3>Danh mục và ví</h3><div class="settings-actions"><button class="btn" id="settingsCategories">Danh mục</button><button class="btn" id="settingsWallets">Ví</button></div><div id="settingsWalletHost"></div></section><section class="settings-card"><h3>Giao diện và riêng tư</h3><label class="field"><span>Chế độ màu</span><select id="themeMode"><option value="auto">Tự động theo máy</option><option value="light">Sáng</option><option value="dark">Tối</option></select></label><label class="settings-check"><input type="checkbox" id="settingsHideBalances"> Ẩn số dư</label><button class="btn" id="settingsPin">Khóa màn hình (PIN)</button><p class="note">Khóa màn hình chỉ che màn hình, không mã hóa dữ liệu.</p></section><section class="settings-card"><h3>Cách tính</h3><label class="settings-check"><input type="checkbox" id="settingsLoanFlows"> Tính cả cho vay/thu hồi gốc vào tổng thu chi</label><button class="btn" id="settingsDefaultBudget">Ngân sách mặc định</button></section>';if(walletPanel)$('#settingsWalletHost').append(walletPanel);$('#themeMode').value=localStorage.getItem('so-dau-tu-theme')||'auto';$('#settingsHideBalances').checked=localStorage.getItem(K.hide)==='1';$('#settingsLoanFlows').checked=loanCashflowSwitch();$('#settingsExportJson').onclick=exportFullJson;$('#settingsImportJson').onclick=importFullJson;$('#settingsExportCsv').onclick=exportCsv;$('#settingsCategories').onclick=manageCategories;$('#settingsWallets').onclick=()=>{walletPanel.hidden=!walletPanel.hidden;renderWallets()};$('#settingsPin').onclick=setupPin;$('#settingsDefaultBudget').onclick=setDefaultBudget;$('#themeMode').onchange=event=>{localStorage.setItem('so-dau-tu-theme',event.target.value);applyTheme()};$('#settingsHideBalances').onchange=event=>{const hidden=event.target.checked;localStorage.setItem(K.hide,hidden?'1':'0');document.documentElement.classList.toggle('hide-balances',hidden);renderAll()};$('#settingsLoanFlows').onchange=event=>{localStorage.setItem('so-dau-tu-count-lend-repay',event.target.checked?'1':'0');renderAll()}}
 const VIEWS=['investment','cashflow','manage'];let previousView='investment';function openSettings(){previousView=document.querySelector('[data-main-tab].active')?.dataset.mainTab||'investment';VIEWS.forEach(view=>$('#'+view+'View').hidden=true);$('#settingsScreen').hidden=false;renderSettings();window.scrollTo({top:0,behavior:'smooth'})}function closeSettings(){$('#settingsScreen').hidden=true;VIEWS.forEach(view=>$('#'+view+'View').hidden=view!==previousView)}
+/* Giao diện mới cho form Thêm giao dịch (mobile-first). Chỉ thêm lớp hiển thị: các ô gốc (#txType, #txDate, #txAmount, #txCategory...) và hàm lưu giữ nguyên. */
+function enhanceTransactionForm(){
+  const modal=$('#transactionModal'),dialog=modal?.querySelector('.dialog'),grid=dialog?.querySelector('.form-grid');
+  if(!grid||grid.dataset.enhanced)return;grid.dataset.enhanced='1';
+  const type=$('#txType'),amount=$('#txAmount'),date=$('#txDate'),category=$('#txCategory'),note=$('#txNote'),save=$('#saveTransaction');
+  const fieldOf=el=>el.closest('.field');
+  const typeField=fieldOf(type),amountField=fieldOf(amount),dateField=fieldOf(date),catField=fieldOf(category),noteField=fieldOf(note);
+  dialog.classList.add('tx-sheet');typeField.classList.add('tx-hidden');
+  const pad=n=>String(n).padStart(2,'0'),isoOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const dmy2=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||'')?iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(2,4):'';
+  const group=digits=>digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  const ICONS={'Ăn uống':'🍜','Mua sắm':'🛍️','Đi lại':'🛵','Tiền nhà':'🏠','Hóa đơn (điện, nước, net)':'🧾','Góp quỹ':'🤝','Sức khỏe':'💊','Giáo dục':'📚','Giải trí':'🎬','Quà tặng/hiếu hỉ':'🎁','Trả nợ':'💳','Cho vay':'🤲','Lương':'💼','Thưởng':'🎉','Kinh doanh/làm thêm':'🧑‍💻','Lãi tiết kiệm':'📈','Cổ tức':'💰','Thu hồi nợ':'🔁','Khác':'⋯','Chuyển tiền':'↔️'};
+  const iconOf=name=>ICONS[name]||'🏷️';
+
+  /* 1. Thanh chọn loại giao dịch thay cho ô Loại */
+  const LABELS={expense:'Chi',income:'Thu',transfer:'Chuyển',credit:'Mua trả sau'};
+  const seg=document.createElement('div');seg.className='tx-seg';seg.setAttribute('role','tablist');
+  seg.innerHTML=[...type.options].map(option=>'<button type="button" role="tab" data-v="'+option.value+'">'+(LABELS[option.value]||option.textContent)+'</button>').join('');
+  grid.prepend(seg);
+  seg.onclick=event=>{const button=event.target.closest('button[data-v]');if(!button)return;type.value=button.dataset.v;type.dispatchEvent(new Event('change'))};
+
+  /* 2. Ô số tiền lớn + định dạng khi gõ */
+  amountField.querySelector('label').textContent='Số tiền';
+  amount.inputMode='numeric';amount.autocomplete='off';
+  const wrap=document.createElement('div');wrap.className='tx-amount-wrap';amount.before(wrap);wrap.append(amount);
+  const unit=document.createElement('span');unit.textContent='₫';wrap.append(unit);
+  const chips=document.createElement('div');chips.className='tx-chips';
+  chips.innerHTML=[20000,50000,100000,200000].map(value=>'<button type="button" data-amt="'+value+'">'+value/1000+'k</button>').join('');
+  amountField.after(chips);
+  chips.onclick=event=>{const button=event.target.closest('[data-amt]');if(!button)return;amount.value=group(button.dataset.amt);amount.dispatchEvent(new Event('input',{bubbles:true}));amount.focus({preventScroll:true})};
+  amount.addEventListener('input',()=>{
+    const caret=amount.selectionStart??amount.value.length,before=amount.value.slice(0,caret).replace(/\D/g,'').length,digits=amount.value.replace(/\D/g,'');
+    amount.value=digits?group(String(Number(digits))):'';
+    let position=0,seen=0;while(position<amount.value.length&&seen<before){if(/\d/.test(amount.value[position]))seen++;position++}
+    try{amount.setSelectionRange(position,position)}catch{}
+    refresh();
+  });
+
+  /* 3. Ngày hiển thị dd/mm/yy, mở lịch gốc khi chạm; chọn nhanh Hôm nay / Hôm qua */
+  dateField.querySelector('label').textContent='Ngày';
+  const dateBox=document.createElement('div');dateBox.className='tx-date';
+  dateBox.innerHTML='<div class="tx-face"><span class="tx-date-text"></span><span aria-hidden="true">📅</span></div>';
+  date.before(dateBox);dateBox.append(date);
+  const dateText=dateBox.querySelector('.tx-date-text');
+  const days=document.createElement('div');days.className='tx-days';
+  days.innerHTML='<button type="button" data-day="0"></button><button type="button" data-day="1"></button>';
+  grid.append(days);
+  days.onclick=event=>{const button=event.target.closest('[data-day]');if(!button)return;const d=new Date();d.setDate(d.getDate()-Number(button.dataset.day));date.value=isoOf(d);date.dispatchEvent(new Event('input',{bubbles:true}));date.dispatchEvent(new Event('change',{bubbles:true}))};
+  date.addEventListener('input',()=>refresh());date.addEventListener('change',()=>refresh());
+
+  /* 4. Danh mục có biểu tượng: bấm ô để mở bảng chọn, ô <select> gốc vẫn giữ nguyên giá trị */
+  catField.querySelector('label').textContent='Danh mục';
+  const tile=document.createElement('button');tile.type='button';tile.className='tx-cat-btn';
+  tile.innerHTML='<span class="ico"></span><span class="nm"></span><span aria-hidden="true">▾</span>';
+  category.after(tile);category.classList.add('tx-hidden');
+  tile.onclick=()=>{
+    if(category.disabled)return;
+    const overlay=document.createElement('div');overlay.className='modal open tx-cat-modal';
+    overlay.innerHTML='<div class="dialog bottom-sheet tx-cat-sheet"><div class="panel-head"><h2>Chọn danh mục</h2><button class="icon-btn" type="button" aria-label="Đóng">×</button></div><div class="tx-cat-grid">'+[...category.options].map(option=>'<button type="button" class="tx-cat-item'+(option.value===category.value?' active':'')+'" data-v="'+A.esc(option.value)+'"><span class="ico">'+iconOf(option.textContent)+'</span><span>'+A.esc(option.textContent)+'</span></button>').join('')+'</div></div>';
+    document.body.append(overlay);
+    overlay.onclick=event=>{
+      if(event.target===overlay||event.target.closest('.icon-btn')){overlay.remove();return}
+      const item=event.target.closest('[data-v]');if(!item)return;
+      category.value=item.dataset.v;category.dispatchEvent(new Event('change'));overlay.remove();
+    };
+  };
+  category.addEventListener('change',()=>refresh());
+
+  /* 5. Thứ tự hiển thị và trạng thái nút Lưu */
+  const order=new Map([[seg,0],[amountField,1],[chips,2],[dateField,3],[catField,4],[days,5],[noteField,6]]);
+  [...grid.children].forEach(el=>{el.style.order=order.has(el)?order.get(el):10});
+  [amountField,chips,days,noteField,seg].forEach(el=>el.classList.add('tx-full'));
+  function refresh(){
+    const t=type.value;dialog.dataset.tx=t;
+    seg.querySelectorAll('button').forEach(button=>{const on=button.dataset.v===t;button.classList.toggle('active',on);button.setAttribute('aria-selected',on?'true':'false')});
+    const digits=amount.value.replace(/\D/g,'');if(amount.value&&amount.value!==group(String(Number(digits||0)))&&!/[.,]\d{1,2}$/.test(amount.value))amount.value=digits?group(String(Number(digits))):'';
+    const value=A.parseMoney(amount.value)||0;
+    chips.querySelectorAll('button').forEach(button=>button.classList.toggle('active',Number(button.dataset.amt)===value));
+    save.disabled=!(value>0);
+    dateText.textContent=dmy2(date.value)||'Chọn ngày';
+    const today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);
+    [[0,today,'Hôm nay'],[1,yesterday,'Hôm qua']].forEach(([n,d,label])=>{const button=days.querySelector('[data-day="'+n+'"]');button.textContent=label+' · '+dmy2(isoOf(d));button.classList.toggle('active',date.value===isoOf(d))});
+    const option=category.selectedOptions[0],name=t==='transfer'?'Chuyển tiền':(option?.textContent||'Chọn danh mục');
+    tile.querySelector('.ico').textContent=iconOf(name);tile.querySelector('.nm').textContent=name;tile.disabled=category.disabled||t==='transfer';
+  }
+  type.addEventListener('change',()=>refresh());
+  new MutationObserver(()=>{if(modal.classList.contains('open'))refresh()}).observe(modal,{attributes:true,attributeFilter:['class']});
+  refresh();
+}
 function installQuickEntry(){const quick=$('#quickAdd');if(quick)quick.onclick=()=>$('#addTransaction').click();$('#openSettings').onclick=openSettings;$('#closeSettings').onclick=closeSettings;$('#hideBalancesQuick').onclick=()=>{const hidden=!document.documentElement.classList.contains('hide-balances');document.documentElement.classList.toggle('hide-balances',hidden);localStorage.setItem(K.hide,hidden?'1':'0');renderAll()};}
 function recordDeleteUndo(message,record,undo){const host=$('#toast');host.innerHTML='';const text=document.createElement('span');text.textContent=message;const button=document.createElement('button');button.className='toast-undo';button.textContent='Hoàn tác';button.onclick=()=>{undo();host.classList.remove('show')};host.append(text,button);host.classList.add('show');clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>host.classList.remove('show'),5000)}
 function installBackgroundLock(){let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}if(hiddenAt&&Date.now()-hiddenAt>=60000&&localStorage.getItem(K.pin))pinOverlay();hiddenAt=0});const media=matchMedia('(prefers-color-scheme: dark)');media.addEventListener?.('change',()=>{if((localStorage.getItem('so-dau-tu-theme')||'auto')==='auto')applyTheme()})}
 
-function init(){backupBeforeLoanMigration();if(!cat.income.includes('Thu hồi nợ')){cat.income.push('Thu hồi nợ');write(K.cats,cat)}window.__ledgerAPI={walletBalance,debtBalance};window.__loanAPI={totalOutstanding:loanTotalOutstanding,cashflowAmount,openLoan:focusLoan};migrateLedger();autoAttachCashWallet();if(localStorage.getItem('so-dau-tu-ledger-orphans')){A.toast('Đã chuyển giao dịch không tìm thấy ví vào Ví chưa xác định; các giao dịch được giữ lại.');localStorage.removeItem('so-dau-tu-ledger-orphans')}injectCashflowPanels();injectWalletFlow();mountManage();injectLoanPanel();renderLoanPanel();runLoanMigration();setTimeout(auditWeekDates,700);applyTheme();if(localStorage.getItem(K.hide)==='1')document.documentElement.classList.add('hide-balances');initTransactionExtras();installQuickEntry();renderAll();renderSettings();installBackgroundLock();pinOverlay();if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='UPDATE_AVAILABLE')A.toast('Có bản mới, tải lại trang để cập nhật')});navigator.serviceWorker.register('./sw.js').catch(()=>{})}maybeSnapshot();initDue()}
+function init(){backupBeforeLoanMigration();if(!cat.income.includes('Thu hồi nợ')){cat.income.push('Thu hồi nợ');write(K.cats,cat)}window.__ledgerAPI={walletBalance,debtBalance};window.__loanAPI={totalOutstanding:loanTotalOutstanding,cashflowAmount,openLoan:focusLoan};migrateLedger();autoAttachCashWallet();if(localStorage.getItem('so-dau-tu-ledger-orphans')){A.toast('Đã chuyển giao dịch không tìm thấy ví vào Ví chưa xác định; các giao dịch được giữ lại.');localStorage.removeItem('so-dau-tu-ledger-orphans')}injectCashflowPanels();injectWalletFlow();mountManage();injectLoanPanel();renderLoanPanel();runLoanMigration();setTimeout(auditWeekDates,700);applyTheme();if(localStorage.getItem(K.hide)==='1')document.documentElement.classList.add('hide-balances');initTransactionExtras();enhanceTransactionForm();installQuickEntry();renderAll();renderSettings();installBackgroundLock();pinOverlay();if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='UPDATE_AVAILABLE')A.toast('Có bản mới, tải lại trang để cập nhật')});navigator.serviceWorker.register('./sw.js').catch(()=>{})}maybeSnapshot();initDue()}
 function maybeSnapshot(){if(!snaps.some(x=>x.month===today().slice(0,7)))saveSnapshot()}
 init();
 })();
